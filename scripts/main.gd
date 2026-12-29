@@ -1,7 +1,7 @@
 extends Node3D
 
 const PLAYER_SCRIPT = preload("res://scripts/player.gd")
-var rng := RandomNumberGenerator.new()
+var rng := RandomNumberGenerator.new()\nvar status_label: Label
 
 func _ready() -> void:
 	rng.randomize()
@@ -221,6 +221,20 @@ func _build_shrine() -> void:
 	glow.light_energy = 1.8
 	glow.omni_range = 12.0
 	add_child(glow)
+	var shrine_zone := Area3D.new()
+	shrine_zone.position = Vector3(0, 1.5, -43.0)
+	var zone_shape := CollisionShape3D.new()
+	var zone_box := BoxShape3D.new()
+	zone_box.size = Vector3(5.0, 3.0, 5.0)
+	zone_shape.shape = zone_box
+	shrine_zone.add_child(zone_shape)
+	shrine_zone.body_entered.connect(_on_shrine_entered)
+	add_child(shrine_zone)
+
+func _on_shrine_entered(body: Node3D) -> void:
+	if body.name == "SamuraiPlayer" and status_label:
+		status_label.text = "SHRINE DISCOVERED  •  JOURNEY COMPLETE"
+		status_label.add_theme_color_override("font_color", Color(1.0, 0.72, 0.32))
 
 func _build_atmosphere() -> void:
 	var rain := GPUParticles3D.new()
@@ -275,7 +289,8 @@ func _add_mobile_hint() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	var label := Label.new()
-	label.text = "SHINRA  •  WASD / ARROWS: MOVE  •  SHIFT: RUN  •  DRAG: LOOK"
+	label.text = "SHINRA  •  OBJECTIVE: REACH THE TORII SHRINE  •  MOVE / RUN / DRAG TO LOOK"
+	status_label = label
 	label.position = Vector2(22, 20)
 	label.add_theme_font_size_override("font_size", 18)
 	label.add_theme_color_override("font_color", Color(1.0, 0.82, 0.62))
