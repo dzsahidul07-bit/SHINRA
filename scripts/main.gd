@@ -8,6 +8,8 @@ func _ready() -> void:
 	_setup_environment()
 	_build_ground()
 	_build_village()
+	_build_wind_grass()
+	_build_shrine()
 	_build_atmosphere()
 	_spawn_player()
 	_add_mobile_hint()
@@ -166,6 +168,59 @@ func _add_lantern(pos: Vector3) -> void:
 	light.light_energy = 1.4
 	light.omni_range = 7.5
 	add_child(light)
+
+
+func _build_wind_grass() -> void:
+	var blade := QuadMesh.new()
+	blade.size = Vector2(0.22, 0.78)
+	var shader := Shader.new()
+	shader.code = """
+shader_type spatial;
+render_mode cull_disabled;
+uniform vec4 grass_color : source_color = vec4(0.16, 0.27, 0.13, 1.0);
+void vertex() {
+	float sway = sin(TIME * 1.8 + float(INSTANCE_ID) * 0.31 + VERTEX.y * 2.0) * 0.13;
+	VERTEX.x += sway * max(VERTEX.y, 0.0);
+}
+void fragment() {
+	ALBEDO = grass_color.rgb;
+	ROUGHNESS = 0.92;
+}
+"""
+	var grass_mat := ShaderMaterial.new()
+	grass_mat.shader = shader
+	blade.material = grass_mat
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = blade
+	mm.instance_count = 220
+	for i in range(mm.instance_count):
+		var x := rng.randf_range(-38.0, 38.0)
+		var z := rng.randf_range(-42.0, 42.0)
+		if abs(x) < 4.8 or (abs(x) < 13.0 and abs(z) < 31.0):
+			x += 18.0 if x >= 0.0 else -18.0
+		var angle := rng.randf_range(0.0, TAU)
+		var scale := rng.randf_range(0.65, 1.35)
+		var basis := Basis().rotated(Vector3.UP, angle).scaled(Vector3(scale, scale, scale))
+		mm.set_instance_transform(i, Transform3D(basis, Vector3(x, 0.02, z)))
+	var grass := MultiMeshInstance3D.new()
+	grass.multimesh = mm
+	add_child(grass)
+
+func _build_shrine() -> void:
+	var red := _material(Color(0.42, 0.075, 0.055), 0.62)
+	var dark := _material(Color(0.12, 0.075, 0.055), 0.55)
+	_box(self, Vector3(0.48, 5.2, 0.48), Vector3(-3.0, 2.6, -39.0), red)
+	_box(self, Vector3(0.48, 5.2, 0.48), Vector3(3.0, 2.6, -39.0), red)
+	_box(self, Vector3(8.2, 0.48, 0.72), Vector3(0, 5.1, -39.0), dark)
+	_box(self, Vector3(9.0, 0.32, 0.9), Vector3(0, 5.48, -39.0), red)
+	_box(self, Vector3(4.2, 0.28, 3.0), Vector3(0, 0.18, -43.0), dark)
+	var glow := OmniLight3D.new()
+	glow.position = Vector3(0, 2.2, -43.0)
+	glow.light_color = Color(1.0, 0.42, 0.18)
+	glow.light_energy = 1.8
+	glow.omni_range = 12.0
+	add_child(glow)
 
 func _build_atmosphere() -> void:
 	var rain := GPUParticles3D.new()
